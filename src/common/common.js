@@ -46,11 +46,13 @@ export function getDefaultSettings() {
 
         hasRestoreTreeContextMenu: true,
         hasTabContextMenu: true,
+        hasBookmarkAllTreesContextMenu: true,
         hasTSTContextMenu: true,
         hasMTHContextMenu: true,
         hasMigrateContextMenu: false,
 
         customBookmarkTreeContextMenuLabel: '',
+        customBookmarkAllTreesContextMenuLabel: '',
         customRestoreTreeContextMenuLabel: '',
         customTSTContextMenuLabel: '',
         customMTHContextMenuLabel: '',

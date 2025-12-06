@@ -74,6 +74,7 @@
             <option value="bookmarkSeparators" class="message_options_bookmarkFormat_bookmarkSeparators"></option>
             <option value="bookmarkFolders" class="message_options_bookmarkFormat_bookmarkFolders"></option>
             <option value="bookmarkTitles" class="message_options_bookmarkFormat_bookmarkTitles"></option>
+            <option value="bookmarkCleanFolders" class="message_options_bookmarkFormat_bookmarkCleanFolders"></option>
             <option value="auto" class="message_options_bookmarkFormat_auto"></option>
           </select>
           <div class="textSelectable">
@@ -88,6 +89,10 @@
             <p data-required-value="bookmarkTitles" class="requires_migrateTreeData_fromBookmarkFormat">
               <text class="message_options_bookmarkFormat_bookmarkTitles"></text><text
                 class="message_options_bookmarkFormat_info_bookmarkTitles"></text>
+            </p>
+            <p data-required-value="bookmarkCleanFolders" class="requires_migrateTreeData_fromBookmarkFormat">
+              <text class="message_options_bookmarkFormat_bookmarkCleanFolders"></text><text
+                class="message_options_bookmarkFormat_info_bookmarkCleanFolders"></text>
             </p>
             <p data-required-value="auto" class="requires_migrateTreeData_fromBookmarkFormat">
               <text class="message_options_bookmarkFormat_auto"></text><text
@@ -104,6 +109,7 @@
             <option value="bookmarkSeparators" class="message_options_bookmarkFormat_bookmarkSeparators"></option>
             <option value="bookmarkFolders" class="message_options_bookmarkFormat_bookmarkFolders"></option>
             <option value="bookmarkTitles" class="message_options_bookmarkFormat_bookmarkTitles"></option>
+            <option value="bookmarkCleanFolders" class="message_options_bookmarkFormat_bookmarkCleanFolders"></option>
           </select>
           <div class="textSelectable">
             <p data-required-value="bookmarkSeparators" class="requires_migrateTreeData_toBookmarkFormat">
@@ -117,6 +123,10 @@
             <p data-required-value="bookmarkTitles" class="requires_migrateTreeData_toBookmarkFormat">
               <text class="message_options_bookmarkFormat_bookmarkTitles"></text><text
                 class="message_options_bookmarkFormat_info_bookmarkTitles"></text>
+            </p>
+            <p data-required-value="bookmarkCleanFolders" class="requires_migrateTreeData_toBookmarkFormat">
+              <text class="message_options_bookmarkFormat_bookmarkCleanFolders"></text><text
+                class="message_options_bookmarkFormat_info_bookmarkCleanFolders"></text>
             </p>
           </div>
         </fieldset>
@@ -152,6 +162,19 @@
         <div>
           <label class="message_options_customBookmarkTreeContextMenuLabel"></label>
           <input id="customBookmarkTreeContextMenuLabel" data-placeholder-message="contextMenu_BookmarkTree"
+            type="text">
+        </div>
+        <br />
+        <br />
+        <label>
+          <input id="hasBookmarkAllTreesContextMenu" type="checkbox">
+          <text class="message_options_hasBookmarkAllTreesContextMenu"></text>
+        </label>
+        <br />
+        <br />
+        <div>
+          <label class="message_options_customBookmarkAllTreesContextMenuLabel"></label>
+          <input id="customBookmarkAllTreesContextMenuLabel" data-placeholder-message="contextMenu_BookmarkAllTrees"
             type="text">
         </div>
       </div>
@@ -204,6 +227,7 @@
           <option value="bookmarkSeparators" class="message_options_bookmarkFormat_bookmarkSeparators"></option>
           <option value="bookmarkFolders" class="message_options_bookmarkFormat_bookmarkFolders"></option>
           <option value="bookmarkTitles" class="message_options_bookmarkFormat_bookmarkTitles"></option>
+          <option value="bookmarkCleanFolders" class="message_options_bookmarkFormat_bookmarkCleanFolders"></option>
         </select>
         <div class="textSelectable">
           <p data-required-value="bookmarkSeparators" class="requires_bookmarkTreeWithBookmarkFormat">
@@ -217,6 +241,10 @@
           <p data-required-value="bookmarkTitles" class="requires_bookmarkTreeWithBookmarkFormat">
             <text class="message_options_bookmarkFormat_bookmarkTitles"></text><text
               class="message_options_bookmarkFormat_info_bookmarkTitles"></text>
+          </p>
+          <p data-required-value="bookmarkCleanFolders" class="requires_bookmarkTreeWithBookmarkFormat">
+            <text class="message_options_bookmarkFormat_bookmarkCleanFolders"></text><text
+              class="message_options_bookmarkFormat_info_bookmarkCleanFolders"></text>
           </p>
           <br />
           <p class="message_options_bookmarkTreeWithBookmarkFormat_warning"></p>
@@ -315,6 +343,7 @@
           <option value="bookmarkSeparators" class="message_options_bookmarkFormat_bookmarkSeparators"></option>
           <option value="bookmarkFolders" class="message_options_bookmarkFormat_bookmarkFolders"></option>
           <option value="bookmarkTitles" class="message_options_bookmarkFormat_bookmarkTitles"></option>
+          <option value="bookmarkCleanFolders" class="message_options_bookmarkFormat_bookmarkCleanFolders"></option>
           <option value="auto" class="message_options_bookmarkFormat_auto"></option>
         </select>
         <div class="textSelectable">
@@ -329,6 +358,10 @@
           <p data-required-value="bookmarkTitles" class="requires_restoreTreeWithBookmarkFormat">
             <text class="message_options_bookmarkFormat_bookmarkTitles"></text><text
               class="message_options_bookmarkFormat_info_bookmarkTitles"></text>
+          </p>
+          <p data-required-value="bookmarkCleanFolders" class="requires_restoreTreeWithBookmarkFormat">
+            <text class="message_options_bookmarkFormat_bookmarkCleanFolders"></text><text
+              class="message_options_bookmarkFormat_info_bookmarkCleanFolders"></text>
           </p>
           <p data-required-value="auto" class="requires_restoreTreeWithBookmarkFormat">
             <text class="message_options_bookmarkFormat_auto"></text><text

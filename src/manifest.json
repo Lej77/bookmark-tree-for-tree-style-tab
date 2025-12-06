@@ -25,6 +25,9 @@
   "commands": {
     "BookmarkTree": {
       "description": "__MSG_contextMenu_BookmarkTree__"
+    },
+    "BookmarkAllTrees": {
+      "description": "__MSG_contextMenu_BookmarkAllTrees__"
     }
   }
 }

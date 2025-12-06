@@ -1048,7 +1048,7 @@ export class TreeInfoNode {
             }
         };
 
-        if (format === TreeInfoNode.bookmarkFormat.folders || inFolder) {
+        if (format === TreeInfoNode.bookmarkFormat.folders || format === TreeInfoNode.bookmarkFormat.cleanFolders || inFolder) {
             if (!folderTitle && folderTitle !== '') {
                 // Use first tab's title for folder title:
                 folderTitle = this.title;
@@ -1090,6 +1090,40 @@ export class TreeInfoNode {
                 }
 
                 await createBookmarks();
+            } else if (format === TreeInfoNode.bookmarkFormat.cleanFolders) {
+                // Clean folders format: no separators or empty folders, just clean hierarchy
+                // If this node has a URL, create a bookmark for it first (as the parent)
+                if (this.url) {
+                    const parentBookmark = await browser.bookmarks.create({
+                        title: this.title,
+                        url: this.url,
+                        parentId: parentBookmarkId,
+                    });
+                    bookmarks.push(parentBookmark);
+                }
+                // Then create bookmarks/folders for all children
+                for (const child of this.children) {
+                    if (child.children.length > 0) {
+                        // Child has its own children, so create a nested folder
+                        const childBookmarks = await child.saveAsBookmarks({
+                            parentBookmarkId,
+                            format,
+                            folderSuffix,
+                            recursive: true,
+                        });
+                        childBookmarks.forEach(b => bookmarks.push(b));
+                    } else {
+                        // Child is a leaf node, create a simple bookmark
+                        if (child.url) {
+                            const childBookmark = await browser.bookmarks.create({
+                                title: child.title,
+                                url: child.url,
+                                parentId: parentBookmarkId,
+                            });
+                            bookmarks.push(childBookmark);
+                        }
+                    }
+                }
             } else {
                 // Folder has been created now save the node as it would normally be saved:
                 await this.saveAsBookmarks(getCallInfo());
@@ -1339,6 +1373,17 @@ export class TreeInfoNode {
                             if (bookmark.type === 'folder' || bookmark.type === 'bookmark') {
                                 folderFormat_parentFound = true;
                             }
+                        } break;
+
+                        case TreeInfoNode.bookmarkFormat.cleanFolders: {
+                            // Clean folders format: first bookmark is the parent, rest are children
+                            // No separators or empty folders to skip
+                            if (bookmark.type === 'separator') {
+                                // Ignore separators in clean folders format
+                                continue;
+                            }
+                            // The first bookmark in a folder represents the parent tab
+                            isParent = first && bookmark.type === 'bookmark';
                         } break;
 
                         case TreeInfoNode.bookmarkFormat.titles: {
@@ -1735,6 +1780,72 @@ export class TreeInfoNode {
                 }
             } break;
 
+            case TreeInfoNode.bookmarkFormat.cleanFolders: {
+                // Clean folders format: folders represent parent-child relationships
+                // First bookmark in a folder is the parent, rest are children
+                // No separators or empty folder indicators
+
+                /** @param {BookmarkTreeNode} folderBookmark A folder to scan. */
+                const processFolder = (folderBookmark) => {
+                    let firstBookmark = true;
+                    let hasChildren = false;
+                    let hasSeparators = false;
+                    let hasEmptyFolderAtStart = false;
+
+                    for (const bookmark of folderBookmark.children) {
+                        switch (bookmark.type) {
+                            case 'separator': {
+                                hasSeparators = true;
+                                // Separators are unexpected in clean folders format
+                                warn('separator');
+                            } break;
+
+                            case 'bookmark': {
+                                if (firstBookmark) {
+                                    // First bookmark is the parent
+                                    valid('parentDefinition');
+                                } else {
+                                    // Subsequent bookmarks are children
+                                    valid('parentChildRelationship');
+                                    if (!hasChildren) {
+                                        valid('increasedTreeLevel');
+                                        hasChildren = true;
+                                    }
+                                }
+                                firstBookmark = false;
+                            } break;
+
+                            case 'folder': {
+                                if (firstBookmark) {
+                                    // Empty folder at start indicates old 'folders' format, not clean folders
+                                    if (!bookmark.children || bookmark.children.length === 0) {
+                                        hasEmptyFolderAtStart = true;
+                                        warn('emptyFolderIndicator');
+                                    }
+                                } else {
+                                    // Nested folder represents a child with its own children
+                                    valid('parentChildRelationship');
+                                    if (!hasChildren) {
+                                        valid('increasedTreeLevel');
+                                        hasChildren = true;
+                                    }
+                                }
+                                processFolder(bookmark);
+                                firstBookmark = false;
+                            } break;
+                        }
+                    }
+
+                    if (firstBookmark) {
+                        warn('emptyFolder');
+                    } else if (!hasChildren && !hasEmptyFolderAtStart) {
+                        // Only parent, no children - this is valid but less indicative of the format
+                        warn('noChildren');
+                    }
+                };
+                processFolder(rootBookmark);
+            } break;
+
             default:
                 throw new Error(`Unsupported bookmark tree structure format: ${format}`);
         }
@@ -1764,7 +1875,7 @@ TreeInfoNode.instanceTypes = Object.freeze({
     tab: 'tab',
 });
 
-/** @typedef { 'bookmarkFolders' | 'bookmarkSeparators' | 'bookmarkTitles' } BookmarkFormat The format used to store tree information using bookmarks. */
+/** @typedef { 'bookmarkFolders' | 'bookmarkSeparators' | 'bookmarkTitles' | 'bookmarkCleanFolders' } BookmarkFormat The format used to store tree information using bookmarks. */
 /**
  * The format used to store tree information using bookmarks.
  */
@@ -1808,4 +1919,20 @@ TreeInfoNode.bookmarkFormat = Object.freeze({
      */
     // @ts-ignore
     titles: 'bookmarkTitles',
+    /**
+     * This format uses clean bookmark folders to store tree information, optimized for
+     * HTML export. Unlike the regular 'folders' format, this doesn't add any compatibility
+     * markers (separators or empty folders).
+     *
+     * Parent tabs with children become folders named after the parent tab, containing:
+     * - The parent tab as the first bookmark
+     * - Child tabs as subsequent bookmarks or nested folders
+     *
+     * When Firefox exports bookmarks to HTML, this creates a clean nested structure
+     * with proper visual hierarchy.
+     *
+     * @type {'bookmarkCleanFolders'}
+     */
+    // @ts-ignore
+    cleanFolders: 'bookmarkCleanFolders',
 });

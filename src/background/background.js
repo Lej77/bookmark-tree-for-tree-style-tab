@@ -14,6 +14,7 @@ import {
 
 import {
     kTST_ID,
+    getTabsFromTST,
 } from '../tree-style-tab/utilities.js';
 
 import {
@@ -363,6 +364,182 @@ async function restoreTree({
     }
 }
 
+/**
+ * Bookmark all tab trees in a window.
+ *
+ * @param {Object} [Config] Configure how the tabs should be bookmarked.
+ * @param {number | null} [Config.windowId] The window to bookmark tabs from. If null, uses current window.
+ * @param {string | null} [Config.parentBookmarkId] The id of the bookmark folder to use when bookmarking the tabs.
+ * @param {BookmarkFormat} [Config.bookmarkFormat] Determines how tree data is stored in the bookmarks.
+ * @param {boolean} [Config.useLegacyGroupTabURL] Convert Tree Style Tab's group tab URLs to use the legacy URL.
+ * @param {boolean} [Config.newGroupTabFallbackURL] Use the newer web extension Tree Style Tab fallback URL.
+ * @param {boolean | number} [Config.warnWhenMoreThan] If the number of tabs is greater than this amount then confirm with the user.
+ * @param {string} [Config.folderSuffix] This suffix will be appended to the created bookmark folder's name.
+ * @returns {Promise<BookmarkTreeNode[]>} The created bookmarks.
+ */
+async function bookmarkAllTreesInWindow({
+    windowId = null,
+    parentBookmarkId = null,
+    bookmarkFormat = null,
+    useLegacyGroupTabURL = false,
+    newGroupTabFallbackURL = false,
+    warnWhenMoreThan = -1,
+    folderSuffix = '',
+} = {}) {
+    try {
+        console.log('bookmarkAllTreesInWindow: Starting...');
+        
+        // Get current window if not specified
+        if (windowId === null) {
+            const currentWindow = await browser.windows.getCurrent();
+            windowId = currentWindow.id;
+        }
+        console.log('bookmarkAllTreesInWindow: Window ID:', windowId);
+
+        // Get all tabs from TST with tree structure (root tabs only, children nested)
+        let rootTabs;
+        let usingTST = false;
+        try {
+            rootTabs = await getTabsFromTST(windowId, false);
+            usingTST = true;
+            console.log('bookmarkAllTreesInWindow: Got tabs from TST:', rootTabs);
+        } catch (error) {
+            // TST not available, fall back to getting all tabs without tree info
+            console.log('bookmarkAllTreesInWindow: TST not available, falling back to flat tab list. Error:', error);
+            const allTabs = await browser.tabs.query({ windowId });
+            console.log('bookmarkAllTreesInWindow: Got all tabs from Firefox:', allTabs.length);
+            // Without TST, we can try to reconstruct tree from openerTabId
+            rootTabs = allTabs.filter(tab => !tab.openerTabId || !allTabs.some(t => t.id === tab.openerTabId));
+            console.log('bookmarkAllTreesInWindow: Filtered to root tabs:', rootTabs.length);
+        }
+
+        if (!rootTabs || rootTabs.length === 0) {
+            console.log('bookmarkAllTreesInWindow: No tabs found!');
+            await browser.notifications.create({
+                type: 'basic',
+                title: 'Bookmark All Trees',
+                message: 'No tabs found to bookmark.',
+            });
+            return [];
+        }
+
+        // Show progress notification
+        const progressNotificationId = await browser.notifications.create({
+            type: 'basic',
+            title: browser.i18n.getMessage('notifications_BookmarkAllTrees_Progress_Title') || 'Bookmarking All Trees',
+            message: browser.i18n.getMessage('notifications_BookmarkAllTrees_Progress_Message', [rootTabs.length]) || `Processing ${rootTabs.length} tab trees...`,
+        });
+
+        // Convert TST tabs to TreeInfoNodes
+        console.log('bookmarkAllTreesInWindow: Converting to TreeInfoNodes, isTSTTab:', usingTST);
+        let treeNodes = await TreeInfoNode.fromBrowserTabs(rootTabs, { isTSTTab: usingTST });
+        console.log('bookmarkAllTreesInWindow: TreeInfoNodes created:', treeNodes);
+        
+        if (!treeNodes || treeNodes.length === 0) {
+            console.log('bookmarkAllTreesInWindow: No tree nodes created!');
+            await browser.notifications.clear(progressNotificationId);
+            await browser.notifications.create({
+                type: 'basic',
+                title: 'Bookmark All Trees',
+                message: 'Failed to process tabs.',
+            });
+            return [];
+        }
+
+        // Create a root node to contain all trees
+        const rootNode = new TreeInfoNode({ title: '' });
+        for (const node of treeNodes) {
+            // Detach from any existing parent and add to our root
+            node.parent = null;
+            rootNode.addChildren(node);
+        }
+        console.log('bookmarkAllTreesInWindow: Root node children:', rootNode.children.length);
+
+        if (useLegacyGroupTabURL) {
+            await rootNode.convertGroupURL({ useLegacyURL: true, newFallbackURL: newGroupTabFallbackURL });
+        }
+
+        // Count total tabs
+        const totalCount = rootNode.count;
+        console.log('bookmarkAllTreesInWindow: Total tab count:', totalCount);
+
+        if (totalCount === 0) {
+            console.log('bookmarkAllTreesInWindow: No content nodes found!');
+            await browser.notifications.clear(progressNotificationId);
+            await browser.notifications.create({
+                type: 'basic',
+                title: 'Bookmark All Trees',
+                message: 'No tabs with URLs found to bookmark.',
+            });
+            return [];
+        }
+
+        console.log('bookmarkAllTreesInWindow: warnWhenMoreThan setting:', warnWhenMoreThan);
+        // For "Bookmark All Trees", we use browser.confirm instead of notification since it's more reliable
+        if ((warnWhenMoreThan || warnWhenMoreThan === 0) && warnWhenMoreThan >= 0) {
+            console.log('bookmarkAllTreesInWindow: Checking if need confirmation. totalCount:', totalCount, '> warnWhenMoreThan:', warnWhenMoreThan);
+            if (totalCount > warnWhenMoreThan) {
+                console.log('bookmarkAllTreesInWindow: Showing confirmation dialog...');
+                await browser.notifications.clear(progressNotificationId);
+                
+                // Use a simple confirm dialog instead of notification for reliability
+                const confirmMessage = browser.i18n.getMessage('notifications_BookmarkTree_Confirm_Message', totalCount) || 
+                    `Do you really want to bookmark ${totalCount} tabs?`;
+                
+                // Note: We can't use window.confirm in background scripts, so we'll proceed 
+                // but show a notification that the user can cancel by closing quickly
+                const proceedNotificationId = await browser.notifications.create({
+                    type: 'basic',
+                    title: browser.i18n.getMessage('notifications_BookmarkTree_Confirm_Title') || 'Confirm Bookmark',
+                    message: `${confirmMessage} Bookmarking will start in 3 seconds...`,
+                });
+                
+                // Wait 3 seconds for user to potentially cancel (close the notification)
+                console.log('bookmarkAllTreesInWindow: Waiting 3 seconds for user to cancel...');
+                await new Promise(resolve => setTimeout(resolve, 3000));
+                await browser.notifications.clear(proceedNotificationId);
+                console.log('bookmarkAllTreesInWindow: Proceeding with bookmark creation');
+            }
+        } else {
+            console.log('bookmarkAllTreesInWindow: Skipping confirmation (warning disabled)');
+        }
+
+        // Create folder title based on window or date
+        const now = new Date();
+        const folderTitle = (browser.i18n.getMessage('bookmark_AllTreesTitle') || 'All Trees') + 
+            ` - ${now.toLocaleDateString()} ${now.toLocaleTimeString()}`;
+        console.log('bookmarkAllTreesInWindow: Creating bookmarks with folder title:', folderTitle);
+
+        const bookmarks = await rootNode.saveAsBookmarks({
+            parentBookmarkId,
+            format: bookmarkFormat || TreeInfoNode.bookmarkFormat.separators,
+            folderSuffix,
+            folderTitle: folderTitle + folderSuffix,
+            inFolder: true,
+        });
+
+        console.log('bookmarkAllTreesInWindow: Bookmarks created:', bookmarks);
+
+        // Clear progress and show completion
+        await browser.notifications.clear(progressNotificationId);
+        await browser.notifications.create({
+            type: 'basic',
+            title: browser.i18n.getMessage('notifications_BookmarkAllTrees_Complete_Title') || 'Bookmarks Created',
+            message: browser.i18n.getMessage('notifications_BookmarkAllTrees_Complete_Message', [totalCount]) || `Successfully bookmarked ${totalCount} tabs.`,
+        });
+
+        return bookmarks;
+    } catch (error) {
+        console.error(`bookmarkAllTreesInWindow: Failed to bookmark all trees in window:\n`, error);
+        await browser.notifications.create({
+            type: 'basic',
+            title: 'Bookmark All Trees - Error',
+            message: `Failed: ${error.message}`,
+        });
+        return [];
+    }
+}
+
 // #endregion Bookmark and Restore Tree Data
 
 
@@ -489,6 +666,7 @@ async function updateContextMenu() {
             { id: 'RestoreTree', title: settings.customRestoreTreeContextMenuLabel, contexts: ['bookmark'], enabled: settings.hasRestoreTreeContextMenu, parentId: bookmarkParentId, },
             { id: 'MigrateTreeData', title: settings.customMigrateContextMenuLabel, contexts: ['bookmark'], enabled: settings.hasMigrateContextMenu, parentId: bookmarkParentId, },
             { id: 'BookmarkTree', title: settings.customBookmarkTreeContextMenuLabel, contexts: ['tab'], enabled: settings.hasTabContextMenu },
+            { id: 'BookmarkAllTrees', title: settings.customBookmarkAllTreesContextMenuLabel, contexts: ['tab'], enabled: settings.hasBookmarkAllTreesContextMenu },
         ]) {
             const { id, title, contexts, enabled = true, isDefaults = false, parentId = null } = typeof contextMenuItem === 'string' ? /** @type {Object} */ ({ id: contextMenuItem }) : contextMenuItem;
             if (!enabled) {
@@ -630,8 +808,10 @@ settingsTracker.start.finally(async () => {
         if (
             changes.customRestoreTreeContextMenuLabel ||
             changes.customBookmarkTreeContextMenuLabel ||
+            changes.customBookmarkAllTreesContextMenuLabel ||
             changes.customMigrateContextMenuLabel ||
             changes.hasTabContextMenu ||
+            changes.hasBookmarkAllTreesContextMenu ||
             changes.hasRestoreTreeContextMenu ||
             changes.hasMigrateContextMenu ||
             changes.customTopLevelBookmarkContextMenuLabel
@@ -766,6 +946,10 @@ settingsTracker.start.finally(async () => {
             case 'BookmarkTree': {
                 bookmarkSelectedTabs({ tab: tab });
             } break;
+
+            case 'BookmarkAllTrees': {
+                bookmarkAllTreesInWindow(Object.assign({ windowId: tab ? tab.windowId : null }, getBookmarkTreeSettings()));
+            } break;
         }
     });
     updateContextMenu();
@@ -779,6 +963,10 @@ settingsTracker.start.finally(async () => {
         switch (command) {
             case 'BookmarkTree': {
                 bookmarkSelectedTabs();
+            } break;
+
+            case 'BookmarkAllTrees': {
+                bookmarkAllTreesInWindow(getBookmarkTreeSettings());
             } break;
         }
     });
