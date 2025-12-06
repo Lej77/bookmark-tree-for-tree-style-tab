@@ -26,7 +26,12 @@ export async function createMTHContextMenuItem(id, title, always = false) {
         }
         await browser.runtime.sendMessage(kMTH_ID, details);
     } catch (error) {
-        console.error('Failed to add context menu item to Multiple Tab Handler!.\nError:\n', error);
+        // MTH not installed - this is expected and not an error
+        if (error.message && error.message.includes('Receiving end does not exist')) {
+            console.log('Multiple Tab Handler not installed, skipping MTH context menu registration.');
+        } else {
+            console.error('Failed to add context menu item to Multiple Tab Handler!.\nError:\n', error);
+        }
         return false;
     }
     return true;
@@ -46,7 +51,12 @@ export async function removeMTHContextMenuItem(itemId) {
             id: itemId,
         });
     } catch (error) {
-        console.error('Failed to remove context menu item from Multiple Tab Handler!.\nError:\n', error);
+        // MTH not installed - this is expected and not an error
+        if (error.message && error.message.includes('Receiving end does not exist')) {
+            // Silently ignore - MTH is not installed
+        } else {
+            console.error('Failed to remove context menu item from Multiple Tab Handler!.\nError:\n', error);
+        }
         return false;
     }
     return true;

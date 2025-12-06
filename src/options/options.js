@@ -74,10 +74,10 @@ async function initiatePage() {
 
     const collapsableInfo = bindCollapsableAreas({
         enabledCheck: [
-            { element: document.getElementById('contextMenuArea'), check: () => settings.hasRestoreTreeContextMenu || settings.hasMigrateContextMenu || settings.hasTabContextMenu || settings.hasTSTContextMenu || settings.hasMTHContextMenu },
+            { element: document.getElementById('contextMenuArea'), check: () => settings.hasRestoreTreeContextMenu || settings.hasMigrateContextMenu || settings.hasTabContextMenu || settings.hasBookmarkAllTreesContextMenu || settings.hasTSTContextMenu || settings.hasMTHContextMenu },
             { element: document.getElementById('contextMenu_restoreTree_Area'), check: () => settings.hasRestoreTreeContextMenu },
             { element: document.getElementById('contextMenu_migrateTreeData_Area'), check: () => settings.hasMigrateContextMenu },
-            { element: document.getElementById('contextMenu_bookmarkTreeData_Area'), check: () => settings.hasTabContextMenu },
+            { element: document.getElementById('contextMenu_bookmarkTreeData_Area'), check: () => settings.hasTabContextMenu || settings.hasBookmarkAllTreesContextMenu },
             { element: document.getElementById('contextMenu_bookmarkTreeData_TST_Area'), check: () => settings.hasTSTContextMenu },
             { element: document.getElementById('contextMenu_bookmarkTreeData_MTH_Area'), check: () => settings.hasMTHContextMenu },
         ],
@@ -88,6 +88,9 @@ async function initiatePage() {
         commandInfos: {
             'BookmarkTree': {
                 description: 'contextMenu_BookmarkTree',
+            },
+            'BookmarkAllTrees': {
+                description: 'contextMenu_BookmarkAllTrees',
             },
         },
         headerMessage: 'options_Commands_Title',

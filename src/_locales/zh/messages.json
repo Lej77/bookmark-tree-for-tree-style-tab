@@ -59,6 +59,9 @@
         "message": "显示用于 Firefox 标签页的上下文菜单项。",
         "hash": "f4128397076b52bc7b2c3707fd25966a"
     },
+    "options_hasBookmarkAllTreesContextMenu": {
+        "message": "显示用于将当前窗口中所有标签树加入书签的上下文菜单项。"
+    },
     "options_hasTSTContextMenu": {
         "message": "在 Tree Style Tab 侧栏中显示上下文菜单项。（用到了 Firefox 64 以及更高版本中的 Firefox 标签页选项。）",
         "hash": "40f45663157fd149cbaa2cfc61c8761e"
@@ -84,8 +87,11 @@
         "hash": "dff0fa1ca19172785d025868bc80fc6c"
     },
     "options_customBookmarkTreeContextMenuLabel": {
-        "message": "自定义位于 Firefox 标签页上的 “将标签树加入书签” 上下文菜单项的标签（在字母之前放置一个 “&” 符号将会使该字母被用作该项的键盘快捷方式）（留空代表使用默认标签）：",
+        "message": "自定义位于 Firefox 标签页上的「将标签树加入书签」上下文菜单项的标签（在字母之前放置一个「&」符号将会使该字母被用作该项的键盘快捷方式）（留空代表使用默认标签）：",
         "hash": "1132770c3f73601d19a9a75d8b70fc35"
+    },
+    "options_customBookmarkAllTreesContextMenuLabel": {
+        "message": "自定义「将所有标签树加入书签」上下文菜单项的标签（在字母之前放置一个「&」符号将会使该字母被用作该项的键盘快捷方式）（留空代表使用默认标签）："
     },
     "options_customTopLevelBookmarkContextMenuLabel": {
         "message": "自定义用于顶层上下文菜单项的标签（如果存在有多个书签上下文菜单项）（在字母之前放置一个 “&” 符号将会使该字母被用作该项的键盘快捷方式）（留空代表使用默认标签）：",
@@ -210,6 +216,12 @@
     "options_bookmarkFormat_info_bookmarkTitles": {
         "message": "：此格式会把标签树数据存储在书签项标题的前缀中，这也是 Tree Style Tab v3.2.0 以及更高版本所采用的格式（更早的版本根本无法存储标签树数据）。",
         "hash": "b48449dfbc21f5ca254f5f177ac9c56d"
+    },
+    "options_bookmarkFormat_bookmarkCleanFolders": {
+        "message": "清洁文件夹（HTML导出）"
+    },
+    "options_bookmarkFormat_info_bookmarkCleanFolders": {
+        "message": "：此格式使用干净的嵌套书签文件夹，专为HTML导出优化。带有子标签页的父标签页会变成一个文件夹，其中第一个书签项是父标签页，后续是子书签项。当Firefox将书签导出为HTML时，这将创建一个正确的嵌套层次结构。与普通的「书签文件夹」格式不同，此格式不会添加任何兼容性标记。"
     },
     "options_bookmarkFormat_auto": {
         "message": "自动检测",
@@ -343,6 +355,9 @@
         "message": "将标签树数据加入书签",
         "hash": "88dbea79f24f92e50c618f7f685f4b27"
     },
+    "contextMenu_BookmarkAllTrees": {
+        "message": "将窗口中所有标签树加入书签"
+    },
     "contextMenu_MigrateTreeData": {
         "message": "更改标签树数据格式",
         "hash": "f98f1957dcb5ccc21f46472de987f5cc"
@@ -353,6 +368,9 @@
             "firstTitle": { "content": "$1" }
         },
         "hash": "ccf4ee0526c6d315f0a5c39314040c25"
+    },
+    "bookmark_AllTreesTitle": {
+        "message": "所有标签树"
     },
     "bookmark_DefaultTSTSuffix": {
         "message": " [TST]",
@@ -385,6 +403,24 @@
             "count": { "content": "$1" }
         },
         "hash": "87c46413feff7656bc65f3a0a924293b"
+    },
+    "notifications_BookmarkAllTrees_Progress_Title": {
+        "message": "正在将所有标签树加入书签"
+    },
+    "notifications_BookmarkAllTrees_Progress_Message": {
+        "message": "正在处理 $count$ 个标签树...",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "notifications_BookmarkAllTrees_Complete_Title": {
+        "message": "书签创建完成"
+    },
+    "notifications_BookmarkAllTrees_Complete_Message": {
+        "message": "成功将 $count$ 个标签页加入书签。",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
     },
 
     "__WET_LOCALE__": { "message": "zh" }
